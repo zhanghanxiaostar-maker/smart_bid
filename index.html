@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>融资产品统计表</title>
+  <style>
+    :root {
+      --primary: #1890ff;
+      --primary-hover: #40a9ff;
+      --border: #e8e8e8;
+      --header-bg: #fafafa;
+      --text: rgba(0, 0, 0, 0.85);
+      --text-secondary: rgba(0, 0, 0, 0.45);
+      --radius: 4px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+        "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+      line-height: 1.5;
+    }
+    .page {
+      padding: 16px 24px 32px;
+      max-width: 100%;
+    }
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .page-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .snapshot-badge {
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      background: #f5f5f5;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 15px;
+      font-size: 14px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      border: 1px solid transparent;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-default {
+      background: #fff;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-default:hover {
+      color: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      padding: 0 8px;
+      height: auto;
+    }
+    .btn-link:hover {
+      color: var(--primary-hover);
+    }
+    .filter-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 16px 12px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(200px, 1fr));
+      gap: 16px 24px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 1200px) {
+      .filter-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .filter-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .field label {
+      flex: 0 0 auto;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .field input,
+    .field select {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      padding: 4px 11px;
+      border: 1px solid #d9d9d9;
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: var(--text);
+    }
+    .field input::placeholder {
+      color: #bfbfbf;
+    }
+    .field select {
+      appearance: none;
+      background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 10px center;
+      padding-right: 28px;
+      cursor: pointer;
+    }
+    .filter-footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+    .collapse-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 14px;
+      user-select: none;
+    }
+    .collapse-toggle .chev {
+      transition: transform 0.2s;
+    }
+    .collapse-toggle.collapsed .chev {
+      transform: rotate(180deg);
+    }
+    .filter-card.collapsed .filter-extra {
+      display: none;
+    }
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: auto;
+      max-height: calc(100vh - 280px);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    thead th {
+      background: var(--header-bg);
+      font-weight: 500;
+      text-align: left;
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr:hover {
+      background: #fafafa;
+    }
+    .col-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .col-text { text-align: left; white-space: nowrap; }
+    .col-op a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .col-op a:hover {
+      text-decoration: underline;
+    }
+    .empty-tip {
+      text-align: center;
+      color: var(--text-secondary);
+      padding: 48px;
+    }
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 560px;
+      max-height: 80vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+    }
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .history-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .history-list li:last-child {
+      border-bottom: none;
+    }
+    .history-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="page-header">
+      <h1 class="page-title">融资产品统计表</h1>
+      <div class="header-actions">
+        <span class="snapshot-badge" id="currentSnapshotLabel">当前快照：—</span>
+        <button type="button" class="btn btn-default" id="btnHistory">查看历史报表</button>
+        <button type="button" class="btn btn-primary" id="btnExport">导出</button>
+      </div>
+    </header>
+
+    <section class="filter-card" id="filterCard">
+      <div class="filter-grid">
+        <div class="field">
+          <label for="timeSnapshot">时间快照</label>
+          <select id="timeSnapshot" title="每日 23:00 生成日归档快照，选择日期查看当日归档数据"></select>
+        </div>
+        <div class="field">
+          <label for="filterBank">银行</label>
+          <select id="filterBank" title="选择银行后，产品列表仅显示该银行下属融资产品">
+            <option value="">请选择银行</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterProduct">产品</label>
+          <select id="filterProduct" title="产品与所选银行联动" disabled>
+            <option value="">请先选择银行</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="filterUnit">单位</label>
+          <select id="filterUnit">
+            <option value="">请选择单位</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-grid filter-extra">
+        <div class="field">
+          <label for="filterGuarantee">担保类型</label>
+          <select id="filterGuarantee">
+            <option value="">请选择担保类型</option>
+            <option value="担保">担保</option>
+            <option value="非担保">非担保</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-footer">
+        <button type="button" class="btn btn-default" id="btnSearch">查询</button>
+        <span class="collapse-toggle" id="collapseToggle" role="button" tabindex="0">
+          <span class="chev">▲</span>
+          <span id="collapseLabel">收起</span>
+        </span>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>序号</th>
+            <th>银行</th>
+            <th>产品</th>
+            <th>单位</th>
+            <th>担保类型</th>
+            <th>授信规模</th>
+            <th>放款金额</th>
+            <th>授信余额</th>
+            <th>贷款余额</th>
+            <th>最高担保金额</th>
+            <th>担保比例</th>
+            <th>保证金累计存入金额</th>
+            <th>保证金累计退回</th>
+            <th>保证金余额</th>
+            <th>代偿金额</th>
+            <th>追偿金额</th>
+            <th>代偿余额</th>
+            <th>担保余额</th>
+            <th>实际担保金额</th>
+            <th>已核销金额</th>
+            <th>账面代偿余额</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="historyModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="historyTitle">
+      <div class="modal-header">
+        <h2 id="historyTitle">历史报表快照</h2>
+        <button type="button" class="btn btn-link" id="closeHistory">关闭</button>
+      </div>
+      <div class="modal-body">
+        <p class="history-meta" style="margin-top: 0;">系统每日 23:00 自动生成一条日归档快照。以下为可查询的历史日期，点击「查看」切换。</p>
+        <ul class="history-list" id="historyList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /** 与 Excel 表头一致的列字段（除序号、操作） */
+    const COLUMNS = [
+      "bank", "product", "unit", "guaranteeType",
+      "creditScale", "loanAmount", "creditBalance", "loanBalance",
+      "maxGuarantee", "guaranteeRatio",
+      "depositIn", "depositBack", "depositBalance",
+      "compensateAmount", "recoveryAmount", "compensateBalance",
+      "guaranteeRemain", "actualGuarantee", "writtenOff", "bookCompensate"
+    ];
+
+    const TEXT_COLS = new Set(["bank", "product", "unit", "guaranteeType"]);
+
+    /**
+     * 历史快照：每日 23:00 一条日归档，无周/月等类型（演示为近 7 天；接入后端按归档日期拉取）。
+     */
+    const SNAPSHOTS = [
+      { id: "snap-20250325", label: "日归档", time: "2025-03-25 23:00:00", seed: 1 },
+      { id: "snap-20250324", label: "日归档", time: "2025-03-24 23:00:00", seed: 2 },
+      { id: "snap-20250323", label: "日归档", time: "2025-03-23 23:00:00", seed: 3 },
+      { id: "snap-20250322", label: "日归档", time: "2025-03-22 23:00:00", seed: 4 },
+      { id: "snap-20250321", label: "日归档", time: "2025-03-21 23:00:00", seed: 5 },
+      { id: "snap-20250320", label: "日归档", time: "2025-03-20 23:00:00", seed: 6 },
+      { id: "snap-20250319", label: "日归档", time: "2025-03-19 23:00:00", seed: 7 }
+    ];
+
+    /**
+     * 银行与融资产品一一对应（级联）；产品名仅出现在所属银行下，避免「建行 + 农信快贷」等错配。
+     */
+    const BANK_PRODUCT_MAP = {
+      中国工商银行: ["工银e贷", "工银经营快贷", "e抵快贷"],
+      中国建设银行: ["建信通", "建信融通", "云税贷"],
+      中国农业银行: ["惠农e贷", "乡村振兴贷", "农户小额贷款"],
+      中国银行: ["中银企E贷", "中银信贷工厂"],
+      交通银行: ["交e贷", "交享贷"],
+      招商银行: ["招贷通", "闪电贷"],
+      中国邮政储蓄银行: ["邮储经营快贷", "邮储极速贷"],
+      上海浦东发展银行: ["浦发点贷", "浦银快贷"],
+      北京农村商业银行: ["农信快贷", "农商e贷", "惠农快贷"]
+    };
+
+    const BANKS = Object.keys(BANK_PRODUCT_MAP);
+
+    /** 单位：区域 + 大北农 风格 */
+    const UNITS = [
+      "北京大北农",
+      "上海大北农",
+      "天津大北农",
+      "广州大北农",
+      "湖南大北农",
+      "黑龙江大北农",
+      "福建大北农",
+      "陕西大北农"
+    ];
+
+    const GUARANTEE_TYPES = ["担保", "非担保"];
+
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function formatWan(n) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "—";
+      return (n / 10000).toLocaleString("zh-CN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + " 万";
+    }
+
+    function formatRatio(n) {
+      return (n * 100).toFixed(2) + "%";
+    }
+
+    function buildRows(seed) {
+      const rand = mulberry32(seed * 99991);
+      const rows = [];
+      for (let i = 0; i < 8; i++) {
+        const base = 500 + Math.floor(rand() * 4000);
+        const r = rand();
+        const bank = BANKS[Math.floor(rand() * BANKS.length)];
+        const plist = BANK_PRODUCT_MAP[bank];
+        const product = plist[Math.floor(rand() * plist.length)];
+        rows.push({
+          bank,
+          product,
+          unit: UNITS[Math.floor(rand() * UNITS.length)],
+          guaranteeType: GUARANTEE_TYPES[Math.floor(rand() * GUARANTEE_TYPES.length)],
+          creditScale: base * 10000,
+          loanAmount: base * (0.6 + rand() * 0.3) * 10000,
+          creditBalance: base * (0.5 + rand() * 0.2) * 10000,
+          loanBalance: base * (0.4 + rand() * 0.25) * 10000,
+          maxGuarantee: base * (0.55 + rand() * 0.15) * 10000,
+          guaranteeRatio: 0.65 + rand() * 0.25,
+          depositIn: base * 0.05 * 10000 * r,
+          depositBack: base * 0.01 * 10000 * rand(),
+          depositBalance: base * 0.04 * 10000 * rand(),
+          compensateAmount: base * 0.02 * 10000 * rand(),
+          recoveryAmount: base * 0.005 * 10000 * rand(),
+          compensateBalance: base * 0.015 * 10000 * rand(),
+          guaranteeRemain: base * 0.45 * 10000 * rand(),
+          actualGuarantee: base * 0.42 * 10000 * rand(),
+          writtenOff: base * 0.001 * 10000 * rand(),
+          bookCompensate: base * 0.008 * 10000 * rand()
+        });
+      }
+      return rows;
+    }
+
+    let allRows = [];
+    let activeSnapshot = SNAPSHOTS[0];
+
+    function cellValue(col, row) {
+      const v = row[col];
+      if (col === "guaranteeRatio") return formatRatio(v);
+      if (TEXT_COLS.has(col)) return v == null ? "—" : String(v);
+      return formatWan(v);
+    }
+
+    function applyFilters(rows) {
+      const bank = document.getElementById("filterBank").value;
+      const product = document.getElementById("filterProduct").value;
+      const unit = document.getElementById("filterUnit").value;
+      const g = document.getElementById("filterGuarantee").value;
+      return rows.filter((r) => {
+        if (bank && r.bank !== bank) return false;
+        if (product && r.product !== product) return false;
+        if (unit && r.unit !== unit) return false;
+        if (g && r.guaranteeType !== g) return false;
+        return true;
+      });
+    }
+
+    function fillBankOptions() {
+      const sel = document.getElementById("filterBank");
+      const prev = sel.value;
+      sel.innerHTML = "";
+      const o0 = document.createElement("option");
+      o0.value = "";
+      o0.textContent = "请选择银行";
+      sel.appendChild(o0);
+      BANKS.forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.textContent = b;
+        sel.appendChild(opt);
+      });
+      if (prev && BANKS.includes(prev)) sel.value = prev;
+    }
+
+    function fillProductOptions(bank) {
+      const sel = document.getElementById("filterProduct");
+      sel.innerHTML = "";
+      if (!bank) {
+        const o = document.createElement("option");
+        o.value = "";
+        o.textContent = "请先选择银行";
+        sel.appendChild(o);
+        sel.disabled = true;
+        return;
+      }
+      sel.disabled = false;
+      const o0 = document.createElement("option");
+      o0.value = "";
+      o0.textContent = "请选择产品";
+      sel.appendChild(o0);
+      BANK_PRODUCT_MAP[bank].forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        sel.appendChild(opt);
+      });
+    }
+
+    function fillUnitOptions() {
+      const sel = document.getElementById("filterUnit");
+      const prev = sel.value;
+      sel.innerHTML = "";
+      const o0 = document.createElement("option");
+      o0.value = "";
+      o0.textContent = "请选择单位";
+      sel.appendChild(o0);
+      UNITS.forEach((u) => {
+        const opt = document.createElement("option");
+        opt.value = u;
+        opt.textContent = u;
+        sel.appendChild(opt);
+      });
+      if (prev && UNITS.includes(prev)) sel.value = prev;
+    }
+
+    function initFilterSelects() {
+      fillBankOptions();
+      fillProductOptions("");
+      fillUnitOptions();
+      document.getElementById("filterBank").addEventListener("change", () => {
+        const b = document.getElementById("filterBank").value;
+        fillProductOptions(b);
+        renderTable();
+      });
+      document.getElementById("filterProduct").addEventListener("change", renderTable);
+      document.getElementById("filterUnit").addEventListener("change", renderTable);
+      document.getElementById("filterGuarantee").addEventListener("change", renderTable);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      const filtered = applyFilters(allRows);
+      tbody.innerHTML = "";
+      if (filtered.length === 0) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td colspan="22" class="empty-tip">暂无数据，请调整筛选条件或切换时间快照</td>';
+        tbody.appendChild(tr);
+        return;
+      }
+      filtered.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        let html = `<td>${idx + 1}</td>`;
+        COLUMNS.forEach((col) => {
+          const cls = TEXT_COLS.has(col) ? "col-text" : "col-num";
+          html += `<td class="${cls}">${cellValue(col, row)}</td>`;
+        });
+        html += `<td class="col-op"><a href="#" data-row="${idx}">详情</a></td>`;
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll(".col-op a").forEach((a) => {
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          const i = parseInt(a.getAttribute("data-row"), 10);
+          const r = filtered[i];
+          alert(
+            `详情（演示）\n快照：${activeSnapshot.time}\n${r.bank} · ${r.product}\n单位：${r.unit}\n担保类型：${r.guaranteeType}`
+          );
+        });
+      });
+    }
+
+    function loadSnapshot(snap) {
+      activeSnapshot = snap;
+      allRows = buildRows(snap.seed);
+      document.getElementById("currentSnapshotLabel").textContent =
+        "当前快照：" + snap.time + " · " + snap.label;
+      renderTable();
+    }
+
+    function initSnapshotSelect() {
+      const sel = document.getElementById("timeSnapshot");
+      sel.innerHTML = "";
+      SNAPSHOTS.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.time + " · " + s.label;
+        sel.appendChild(opt);
+      });
+      sel.value = SNAPSHOTS[0].id;
+      sel.addEventListener("change", () => {
+        const s = SNAPSHOTS.find((x) => x.id === sel.value);
+        if (s) loadSnapshot(s);
+      });
+    }
+
+    function initHistoryModal() {
+      const modal = document.getElementById("historyModal");
+      const list = document.getElementById("historyList");
+      function fillList() {
+        list.innerHTML = "";
+        SNAPSHOTS.forEach((s) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<div><strong>${s.time}</strong><div class="history-meta">每日 23:00 归档</div></div>`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-default";
+          btn.textContent = "查看";
+          btn.addEventListener("click", () => {
+            document.getElementById("timeSnapshot").value = s.id;
+            loadSnapshot(s);
+            modal.classList.remove("open");
+            modal.setAttribute("aria-hidden", "true");
+          });
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+      }
+      fillList();
+      document.getElementById("btnHistory").addEventListener("click", () => {
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+      });
+      document.getElementById("closeHistory").addEventListener("click", () => {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+      });
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          modal.classList.remove("open");
+          modal.setAttribute("aria-hidden", "true");
+        }
+      });
+    }
+
+    document.getElementById("btnSearch").addEventListener("click", renderTable);
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      alert(
+        "导出功能需对接后端。\n当前为日归档快照：" +
+          activeSnapshot.time +
+          "\n（每日 23:00 生成）可导出 Excel / CSV，并附带归档日期。"
+      );
+    });
+
+    const collapseToggle = document.getElementById("collapseToggle");
+    const filterCard = document.getElementById("filterCard");
+    collapseToggle.addEventListener("click", () => {
+      filterCard.classList.toggle("collapsed");
+      collapseToggle.classList.toggle("collapsed");
+      document.getElementById("collapseLabel").textContent = filterCard.classList.contains(
+        "collapsed"
+      )
+        ? "展开"
+        : "收起";
+    });
+
+    initSnapshotSelect();
+    initHistoryModal();
+    initFilterSelects();
+    loadSnapshot(SNAPSHOTS[0]);
+  </script>
+</body>
+</html>
